@@ -53,7 +53,7 @@ jobs:
           function kind(e){
             var t=e.target.closest&&e.target.closest("button,a[data-a]");
             if(!t||t.disabled)return null;
-            return t.matches(".p,#nx,.step button,.rb,.pk,.vtile,.sw,.chip,.lgc,.opt,[data-a=\\"vt\\"]")?t:null;
+            return t.matches(".p,#nx,.step button,.rb,.pk,.vtile,.sw,.chip,.lgc,.opt,[data-a=vt]")?t:null;
           }
           $.addEventListener("pointerdown",function(e){var t=kind(e);if(t){sfx(e);hap()}});'''
           if old not in s:
