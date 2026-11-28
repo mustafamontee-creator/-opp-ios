@@ -2,6 +2,9 @@ name: Build iOS IPA
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/main.yml'
 
 jobs:
   build:
@@ -26,29 +29,6 @@ jobs:
           PROJECT_DIR="$(dirname "$INDEX_PATH")"
           cp -R "$PROJECT_DIR"/. www/
 
-      - name: Apply requested app name and instant curtain response
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          p = Path("www/index.html")
-          s = p.read_text()
-          s = s.replace("<title>المحتال FC</title>", "<title>Imposter Football</title>")
-          s = s.replace(".cv.lifted{transition:transform .35s ease;transform:translateY(-104%)!important}", ".cv.lifted{transition:none!important;transform:translateY(-104%)!important}")
-          s = s.replace('function rel(){if(!cvEl)return;var c=cvEl;cvEl=null;pk2=false;c.classList.remove("drag");c.classList.remove("lifted");c.style.transform="";drop(c)}',
-                        'function rel(){if(!cvEl)return;var c=cvEl;cvEl=null;pk2=false;c.classList.remove("drag");c.classList.remove("lifted");c.style.transition="none";c.style.transform="";drop(c);void c.offsetHeight;c.style.removeProperty("transition")}')
-          p.write_text(s)
-          c = Path("capacitor.config.json")
-          cfg = json.loads(c.read_text())
-          cfg["appName"] = "Imposter Football"
-          c.write_text(json.dumps(cfg, ensure_ascii=False, indent=2))
-          m = Path("www/manifest.webmanifest")
-          manifest = json.loads(m.read_text())
-          manifest["name"] = "Imposter Football"
-          manifest["short_name"] = "Imposter Football"
-          m.write_text(json.dumps(manifest, ensure_ascii=False, indent=2))
-          PY
-
       - name: Create Capacitor project configuration
         run: |
           cat > package.json <<'EOF'
@@ -61,11 +41,31 @@ jobs:
           cat > capacitor.config.json <<'EOF'
           {
             "appId": "com.opp.app",
-            "appName": "Opp",
+            "appName": "Imposter Football",
             "webDir": "www"
           }
           EOF
           npm install @capacitor/core @capacitor/cli @capacitor/ios
+
+      - name: Apply requested app name and instant curtain response
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          p = Path("www/index.html")
+          s = p.read_text(encoding="utf-8")
+          s = s.replace("<title>المحتال FC</title>", "<title>Imposter Football</title>")
+          s = s.replace(".cv.lifted{transition:transform .35s ease;transform:translateY(-104%)!important}", ".cv.lifted{transition:none!important;transform:translateY(-104%)!important}")
+          s = s.replace('function rel(){if(!cvEl)return;var c=cvEl;cvEl=null;pk2=false;c.classList.remove("drag");c.classList.remove("lifted");c.style.transform="";drop(c)}',
+                        'function rel(){if(!cvEl)return;var c=cvEl;cvEl=null;pk2=false;c.classList.remove("drag");c.classList.remove("lifted");c.style.transition="none";c.style.transform="";drop(c);void c.offsetHeight;c.style.removeProperty("transition")}')
+          p.write_text(s, encoding="utf-8")
+          m = Path("www/manifest.webmanifest")
+          if m.exists():
+              manifest = json.loads(m.read_text(encoding="utf-8"))
+              manifest["name"] = "Imposter Football"
+              manifest["short_name"] = "Imposter Football"
+              m.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+          PY
 
       - name: Add iOS platform
         run: npx cap add ios
