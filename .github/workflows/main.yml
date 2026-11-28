@@ -29,6 +29,28 @@ jobs:
           PROJECT_DIR="$(dirname "$INDEX_PATH")"
           cp -R "$PROJECT_DIR"/. www/
 
+      - name: Inspect game layout, fonts, curtain and selection logic
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("extracted")
+          files = [x for x in p.rglob("*") if x.is_file() and x.suffix.lower() in {".html",".js",".css"}]
+          terms = ["curtain","cvEl","swipe","touchmove","pointermove","font-family","font-style","font-weight","italic","ALL","all","team","news","selected"]
+          print("SOURCE FILES:", len(files))
+          for f in files:
+              try: s=f.read_text(encoding="utf-8")
+              except: continue
+              hits=[t for t in terms if t.lower() in s.lower()]
+              if hits:
+                  print("\\n---", f, "MATCHES", ",".join(hits), "---")
+                  for term in hits:
+                      m=re.search(re.escape(term),s,re.I)
+                      if m:
+                          a=max(0,m.start()-220); b=min(len(s),m.end()+360)
+                          print("[" + term + "]", re.sub(r"\\s+"," ",s[a:b])[:650])
+          PY
+
       - name: Create Capacitor project configuration
         run: |
           cat > package.json <<'EOF'
