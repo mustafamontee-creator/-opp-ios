@@ -51,6 +51,18 @@ jobs:
                           print("[" + term + "]", re.sub(r"\\s+"," ",s[a:b])[:650])
           PY
 
+      - name: Export original game source for targeted edits
+        run: |
+          cp www/index.html game-source.html
+          cp www/manifest.webmanifest game-manifest.webmanifest || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Game-Source-Inspection
+          path: |
+            game-source.html
+            game-manifest.webmanifest
+
       - name: Create Capacitor project configuration
         run: |
           cat > package.json <<'EOF'
