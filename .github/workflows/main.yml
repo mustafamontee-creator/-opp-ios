@@ -107,6 +107,24 @@ jobs:
       - name: Add iOS platform
         run: npx cap add ios
 
+      - name: Apply uploaded iOS app icon
+        run: |
+          ICON_SOURCE="IMG_0017.png"
+          ICON_SET="ios/App/App/Assets.xcassets/AppIcon.appiconset"
+          test -s "$ICON_SOURCE"
+          mkdir -p "$ICON_SET"
+          # Preserve the supplied artwork and proportions; only scale it for Apple's required icon slots.
+          sips -s format png -z 1024 1024 "$ICON_SOURCE" --out "$ICON_SET/AppIcon-1024.png" >/dev/null
+          cat > "$ICON_SET/Contents.json" <<'EOF'
+          {
+            "images": [
+              {"filename":"AppIcon-1024.png","idiom":"universal","platform":"ios","size":"1024x1024"}
+            ],
+            "info":{"author":"xcode","version":1}
+          }
+          EOF
+          echo "Installed supplied icon into iOS asset catalog"
+
       - name: Sync iOS
         run: npx cap sync ios
 
