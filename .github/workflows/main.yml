@@ -29,6 +29,50 @@ jobs:
           PROJECT_DIR="$(dirname "$INDEX_PATH")"
           cp -R "$PROJECT_DIR"/. www/
 
+      - name: Add De:monty splash for 5 seconds
+        run: |
+          test -s 00FEBE77-180F-45CF-A2FC-34E4B290D8D2.jpeg
+          cp 00FEBE77-180F-45CF-A2FC-34E4B290D8D2.jpeg www/splash-demonty.jpeg
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("www/index.html")
+          s = p.read_text(encoding="utf-8")
+          if 'id="demonty-splash"' in s:
+              raise SystemExit("Splash already exists in source; refusing to duplicate it.")
+          style = """\n<style id="demonty-splash-style">
+          #demonty-splash{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:grid;place-items:center;background:#000;z-index:2147483647;opacity:1;visibility:visible;pointer-events:auto;transition:opacity .5s linear}
+          #demonty-splash img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;background:#000}
+          #demonty-splash.is-fading{opacity:0;pointer-events:none}
+          </style>\n"""
+          markup = '<div id="demonty-splash" role="presentation" aria-hidden="true"><img src="splash-demonty.jpeg" alt="" fetchpriority="high"></div>\n'
+          script = """\n<script id="demonty-splash-timer">
+          (function(){
+            var splash=document.getElementById('demonty-splash');
+            if(!splash)return;
+            var started=false;
+            function begin(){
+              if(started)return;started=true;
+              window.setTimeout(function(){
+                splash.classList.add('is-fading');
+                window.setTimeout(function(){
+                  if(splash&&splash.parentNode)splash.parentNode.removeChild(splash);
+                },500);
+              },5000);
+            }
+            if(document.readyState==='complete')begin();
+            else window.addEventListener('load',begin,{once:true});
+          })();
+          </script>\n"""
+          if "</head>" not in s or "<body" not in s or "</body>" not in s:
+              raise SystemExit("Could not find expected HTML document boundaries.")
+          s=s.replace("</head>",style+"</head>",1)
+          body_end=s.find(">",s.find("<body"))
+          s=s[:body_end+1]+"\n"+markup+s[body_end+1:]
+          s=s.replace("</body>",script+"</body>",1)
+          p.write_text(s,encoding="utf-8")
+          print("Added De:monty splash: 5 seconds visible, then 0.5-second fade.")
+          PY
+
       - name: Apply iOS-only light haptics
         run: |
           python3 - <<'PY'
