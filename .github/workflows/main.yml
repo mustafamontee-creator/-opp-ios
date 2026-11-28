@@ -53,8 +53,11 @@ jobs:
 
       - name: Export original game source for targeted edits
         run: |
+          test -s www/index.html
           cp www/index.html game-source.html
-          cp www/manifest.webmanifest game-manifest.webmanifest || true
+          if [ -f www/manifest.webmanifest ]; then cp www/manifest.webmanifest game-manifest.webmanifest; fi
+          echo "SOURCE EXPORTED: $(wc -c < game-source.html) bytes"
+          grep -oE "function (rel|lift|drop)[^{]*|\.cv[^}]*|font-style:[^;}]*|font-weight:[^;}]*" game-source.html | head -80
 
       - uses: actions/upload-artifact@v4
         with:
