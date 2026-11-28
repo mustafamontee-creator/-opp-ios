@@ -29,6 +29,44 @@ jobs:
           PROJECT_DIR="$(dirname "$INDEX_PATH")"
           cp -R "$PROJECT_DIR"/. www/
 
+      - name: Apply iOS-only light haptics
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("www/index.html")
+          s = p.read_text(encoding="utf-8")
+          old = '''var HP,SW;
+          function hmode(){var C=window.Capacitor;return(C&&C.isNativePlatform&&C.isNativePlatform())?"n":"x"}
+          function hap(st){try{var m=hmode();if(m=="n"){var C=window.Capacitor,H=(C.Plugins&&C.Plugins.Haptics)||(HP=HP||C.registerPlugin("Haptics")),r=H.impact({style:st});if(r&&r.catch)r.catch(function(){})}}catch(x){}}
+          function itick(){try{if(!SW){var l=document.createElement("label");l.style.cssText="position:fixed;left:-99px;top:0;opacity:0;pointer-events:none";var n=document.createElement("input");n.type="checkbox";n.setAttribute("switch","");l.appendChild(n);document.body.appendChild(l);SW=l}SW.click()}catch(x){}}
+          function kind(e){var t=e.target.closest&&e.target.closest("button,.cv,a[data-a]");if(!t||t.disabled||t.classList.contains("cv"))return null;return"LIGHT"}
+          $.addEventListener("pointerdown",function(e){var st=kind(e);if(st){sfx(e);if(hmode()!="i")hap(st)}});
+          $.addEventListener("pointerup",function(e){if(kind(e)&&hmode()=="i")itick()});'''
+          new = '''var HP;
+          function hmode(){var C=window.Capacitor;try{return C&&C.getPlatform?C.getPlatform():"web"}catch(x){return"web"}}
+          function hap(){try{
+            if(hmode()!=="ios")return;
+            var C=window.Capacitor,H=(C&&C.Plugins&&C.Plugins.Haptics)||(window.Haptics)||(C&&typeof C.registerPlugin==="function"?(HP=HP||C.registerPlugin("Haptics")):null);
+            if(!H||typeof H.impact!=="function")return;
+            var r=H.impact({style:"LIGHT"});if(r&&typeof r.catch==="function")r.catch(function(){});
+          }catch(x){}}
+          function kind(e){
+            var t=e.target.closest&&e.target.closest("button,a[data-a]");
+            if(!t||t.disabled)return null;
+            return t.matches(".p,#nx,.step button,.rb,.pk,.vtile,.sw,.chip,.lgc,.opt,[data-a=\\"vt\\"]")?t:null;
+          }
+          $.addEventListener("pointerdown",function(e){var t=kind(e);if(t){sfx(e);hap()}});'''
+          if old not in s:
+              raise SystemExit("Expected original haptics block was not found; refusing to change the source.")
+          s = s.replace(old, new, 1)
+          s = s.replace('burst();hap("MEDIUM");snd("pop");snd("fan");', 'burst();snd("pop");snd("fan");', 1)
+          s = s.replace('if(f==40){burst();hap("LIGHT");snd("pop")}', 'if(f==40){burst();snd("pop")}', 1)
+          s = s.replace('if(nx)nx.disabled=false;hap("MEDIUM")}', 'if(nx)nx.disabled=false}', 1)
+          p.write_text(s, encoding="utf-8")
+          print("Applied iOS-only LIGHT haptics to primary, next, stepper, option, and vote controls.")
+          print("Curtain return retains its LIGHT haptic after the return transition.")
+          PY
+
       - name: Inspect game layout, fonts, curtain and selection logic
         run: |
           python3 - <<'PY'
@@ -82,7 +120,7 @@ jobs:
             "webDir": "www"
           }
           EOF
-          npm install @capacitor/core @capacitor/cli @capacitor/ios
+          npm install @capacitor/core @capacitor/cli @capacitor/ios @capacitor/haptics
 
       - name: Apply requested app name and instant curtain response
         run: |
